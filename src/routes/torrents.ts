@@ -46,7 +46,7 @@ export function registerTorrentRoutes(app: Web, services: Services): void {
 				"Content-Type": "application/x-bittorrent",
 				"Content-Disposition": `attachment; filename="${safeName}.torrent"; filename*=UTF-8''${encoded}`,
 				"Content-Length": String(bytes.byteLength),
-				"Cache-Control": "public, max-age=31536000, immutable",
+				"Cache-Control": "public, max-age=60",
 			},
 		});
 	});

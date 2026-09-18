@@ -721,6 +721,8 @@ Creates a new release by uploading a torrent file and its corresponding MediaInf
 
 **Duplicate handling:** if a release with the same category, title, year, and season already exists, the upload overwrites it instead of creating a new entry. The existing release keeps its `id` (so existing links stay valid), `uploaded_at` is refreshed, and scrape stats are reset. The previous torrent file, any per-episode media that were not re-uploaded, and all comments on the old release are deleted - comments usually report issues the re-upload fixes, so they would be misleading on the new version.
 
+An optional release version is excluded from this identity. For example, uploading `[RabbitCompany] Berserk of Gluttony (2023) - S01 v2 [Bluray-1080p][Opus 2.0][Dual Audio][AV1].torrent` replaces the same season without a version or with `v1`. The original versioned torrent name and episode filenames remain intact. Versioned releases use a distinct RSS/Torznab GUID and download URL so clients can discover the replacement while the detail page keeps the same URL. Uploading an older version also replaces the existing release, following the same duplicate handling.
+
 #### Authorization
 
 This endpoint requires bearer token authentication.
@@ -751,7 +753,10 @@ The uploaded torrent filename must follow one of these formats:
   `[ReleaseGroup] Title (Year) - S## [Tag1][Tag2]...`
 - **Movies**
   `[ReleaseGroup] Title (Year) [Tag1][Tag2]...`
-  The API parses the following metadata from the filename:
+
+An optional `vN` can appear immediately after the season, or after the title and year for movies, before the media tags. For example, `- S01 v2 [Tags]` or `Title (Year) v2 [Tags]`.
+
+The API parses the following metadata from the filename:
 
 - release group
 - title
@@ -1165,12 +1170,15 @@ Convenience alias for `GET /api/torznab?t=search`. Useful for plain RSS readers 
 Each `<item>` includes:
 
 - `<title>` - original torrent name
-- `<guid>`, `<link>`, `<comments>` - public detail page URL (uses `frontend.url` when configured, otherwise the backend URL)
+- `<link>`, `<comments>` - public detail page URL (uses `frontend.url` when configured, otherwise the backend URL)
+- `<guid>` - detail page URL for unversioned releases. Versioned releases append the torrent info hash as a fragment, falling back to the release version and upload time when metadata is unavailable.
 - `<pubDate>` - RFC-822 upload time
 - `<enclosure>` - direct `.torrent` download URL served from the backend. A second `<enclosure>` with the magnet URI is added when available.
 - `<torznab:attr>` for: `category`, `size`, `files`, `year`, `poster`, `team`, `seeders`, `leechers`, `peers`, `grabs`, `infohash`, `magneturl`, `downloadvolumefactor` (always `0` - releases are freeleech), `uploadvolumefactor` (always `1`), and `tag` (`freeleech`, `internal`)
 - For movies: `imdbtitle`, `imdbyear`
 - For series/anime: `tvtitle`, `season`, and `episode` when the torrent name contains an `S##E##` marker
+
+Versioned torrent download URLs include a `v` query parameter matching the GUID revision. Torrent downloads are cached for up to 60 seconds. Versioned download URLs change when the torrent info hash changes, allowing replacements to be fetched without waiting for an older cached URL to expire.
 
 #### Examples
 

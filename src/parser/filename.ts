@@ -3,6 +3,7 @@ export interface ParsedFilename {
 	title: string;
 	year: number | null;
 	season: string | null;
+	version: number | null;
 	tags: string[];
 }
 
@@ -37,6 +38,13 @@ export function parseTorrentFilename(filename: string): ParsedFilename {
 		name = name.slice(0, name.length - m[0].length);
 	}
 
+	let version: number | null = null;
+	const versionMatch = name.match(/(?:\s+|(?<=\bS\d{2,3}))v([1-9]\d*)$/i);
+	if (versionMatch) {
+		version = parseInt(versionMatch[1]!, 10);
+		name = name.slice(0, versionMatch.index!);
+	}
+
 	// 3. Season at end: - S## or - S###
 	let season: string | null = null;
 	const seasonMatch = name.match(/\s*-\s*(S\d{2,3})\s*$/);
@@ -55,7 +63,7 @@ export function parseTorrentFilename(filename: string): ParsedFilename {
 
 	const title = name.trim().replace(/\s+/g, " ");
 
-	return { releaseGroup, title, year, season, tags };
+	return { releaseGroup, title, year, season, version, tags };
 }
 
 /**

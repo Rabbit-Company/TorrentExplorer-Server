@@ -1,6 +1,7 @@
 import type { Web } from "@rabbit-company/web";
 import type { Database, Category, Release } from "../database/index.ts";
 import type { Config } from "../config.ts";
+import { parseTorrentFilename } from "../parser/filename.ts";
 
 interface Services {
 	db: Database;
@@ -161,7 +162,10 @@ function buildItem(release: Release, backendUrl: string, frontendUrl: string, re
 	const title = escapeXml(release.torrent_name);
 	const pubDate = rfc822Date(Number(release.uploaded_at));
 	const detailUrl = `${frontendUrl}/${category}/${id}`;
-	const downloadUrl = `${backendUrl}/api/torrent/${category}/${id}`;
+	const version = parseTorrentFilename(release.torrent_name).version;
+	const revision = version === null ? null : (release.info_hash ?? `v${version}-${release.uploaded_at}`);
+	const guid = revision ? `${detailUrl}#${revision}` : detailUrl;
+	const downloadUrl = `${backendUrl}/api/torrent/${category}/${id}${revision ? `?v=${revision}` : ""}`;
 	const size = totalSize(release.files);
 	const numFiles = fileCount(release.files);
 	const seasonNum = parseSeasonNumber(release.season);
@@ -202,7 +206,7 @@ function buildItem(release: Release, backendUrl: string, frontendUrl: string, re
 
 	return `\t\t<item>
 \t\t\t<title>${title}</title>
-\t\t\t<guid>${escapeXml(detailUrl)}</guid>
+\t\t\t<guid>${escapeXml(guid)}</guid>
 \t\t\t<link>${escapeXml(detailUrl)}</link>
 \t\t\t<comments>${escapeXml(detailUrl)}</comments>
 \t\t\t<pubDate>${pubDate}</pubDate>
