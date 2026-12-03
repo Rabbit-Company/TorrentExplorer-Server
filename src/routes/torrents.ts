@@ -37,14 +37,25 @@ export function registerTorrentRoutes(app: Web, services: Services): void {
 		}
 
 		const safeName = release.torrent_name.replace(/[\r\n"]/g, "");
-		const encoded = encodeURIComponent(`${safeName}.torrent`);
+		// Header values must be ASCII: build a plain fallback for `filename`
+		// and put the real UTF-8 name in `filename*` (RFC 6266 / RFC 5987).
+		const asciiName = safeName
+			.replace(/[‘’‚′]/g, "'")
+			.replace(/[“”„″]/g, "")
+			.replace(/[‐-―−]/g, "-")
+			.replace(/…/g, "...")
+			.normalize("NFKD")
+			.replace(/[̀-ͯ]/g, "")
+			.replace(/[^\x20-\x7E]/g, "_")
+			.replace(/\\/g, "_");
+		const encoded = encodeURIComponent(`${safeName}.torrent`).replace(/['()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
 
 		return new Response(Buffer.from(bytes), {
 			status: 200,
 			headers: {
 				"Access-Control-Allow-Origin": "*",
 				"Content-Type": "application/x-bittorrent",
-				"Content-Disposition": `attachment; filename="${safeName}.torrent"; filename*=UTF-8''${encoded}`,
+				"Content-Disposition": `attachment; filename="${asciiName}.torrent"; filename*=UTF-8''${encoded}`,
 				"Content-Length": String(bytes.byteLength),
 				"Cache-Control": "public, max-age=60",
 			},
